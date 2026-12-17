@@ -12,15 +12,26 @@ concurrency:
 jobs:
   publish:
     if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main'
+      ${{ (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main') && (github.event_name != 'workflow_run' || ((github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') && github.event.workflow_run.head_repository.full_name == github.repository)) }}
     runs-on: [self-hosted, Linux, X64, linux-native]
     timeout-minutes: 15
     permissions:
       contents: write
       actions: read
     steps:
+      - name: Prepare GitHub CLI in job workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v gh >/dev/null 2>&1; then
+            root="$(mktemp -d "$RUNNER_TEMP/release-gh.XXXXXX")"
+            (cd "$root" && apt-get download gh)
+            packages=("$root"/gh_*.deb)
+            test "${#packages[@]}" -eq 1
+            dpkg-deb -x "${packages[0]}" "$root"
+            "$root/usr/bin/gh" --version
+            echo "$root/usr/bin" >> "$GITHUB_PATH"
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}

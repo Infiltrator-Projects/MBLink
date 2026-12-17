@@ -103,13 +103,6 @@ jobs:
     runs-on: [self-hosted, Linux, X64, linux-native]
     timeout-minutes: 45
     steps:
-      - name: Prepare isolated Ubuntu build environment
-        shell: bash
-        run: |
-          set -euo pipefail
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get update
-          apt-get install -y ca-certificates sudo git curl jq gh unzip zip xz-utils build-essential
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -117,10 +110,10 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential cmake dpkg-dev libgtk-4-dev libbluetooth-dev \
-            libusb-1.0-0-dev pkg-config xvfb xauth
+          for p in build-essential cmake dpkg-dev libgtk-4-dev libbluetooth-dev libusb-1.0-0-dev pkg-config xvfb xauth; do
+            status=$(dpkg-query -W -f='${Status}' "$p" 2>/dev/null || true)
+            [[ "$status" == 'install ok installed' ]] || { echo "::error::Missing native prerequisite $p"; exit 1; }
+          done
 
       - name: Build and verify Linux app
         shell: bash
@@ -199,11 +192,6 @@ jobs:
           compression-level: 0
           retention-days: 30
 
-    container:
-      image: ubuntu:24.04
-    defaults:
-      run:
-        shell: bash
     if: ${{ ((github.event_name != 'pull_request' && github.event_name != 'pull_request_target') || github.event.pull_request.head.repo.full_name == github.repository) }}
   windows:
     name: Package Windows release

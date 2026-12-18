@@ -100,9 +100,15 @@ jobs:
   linux-app:
     name: Package Linux release
     needs: preflight
-    runs-on: [self-hosted, Linux, X64, linux-native]
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
+      - name: Prepare hosted build prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake dpkg-dev libgtk-4-dev libbluetooth-dev libusb-1.0-0-dev pkg-config xvfb xauth
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -196,7 +202,7 @@ jobs:
   windows:
     name: Package Windows release
     needs: preflight
-    runs-on: [self-hosted, Windows, X64, leviathan]
+    runs-on: windows-2022
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
